@@ -1,0 +1,157 @@
+// Prisma schema for LedgerLock Invoices.
+// SQLite is used for local development. Types are Postgres-ready:
+// switch `provider` to "postgresql" and point DATABASE_URL at Postgres.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+model Shop {
+  id        String   @id
+  domain    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  invoicePrefix        String @default("INV-")
+  creditNotePrefix     String @default("CN-")
+  invoiceNextNumber    Int    @default(1)
+  creditNoteNextNumber Int    @default(1)
+  numberPadding        Int    @default(5)
+
+  legalName     String  @default("")
+  taxIdLabel    String  @default("ABN")
+  taxId         String  @default("")
+  addressLine1  String  @default("")
+  addressLine2  String  @default("")
+  city          String  @default("")
+  region        String  @default("")
+  postcode      String  @default("")
+  country       String  @default("")
+  logoUrl       String  @default("")
+  accentColor   String  @default("#1F4B3A")
+  taxLabel      String  @default("Tax Invoice")
+  footerNote    String  @default("Thank you for your business.")
+  paymentNote   String  @default("")
+  paperSize     String  @default("A4")
+  pricesIncludeTaxDefault Boolean @default(true)
+
+  planHandle     String    @default("trial")
+  planStatus     String    @default("trial")
+  trialStartedAt DateTime  @default(now())
+  trialEndsAt    DateTime?
+  billingUpdatedAt DateTime?
+
+  invoices     Invoice[]
+  creditNotes  CreditNote[]
+  sequences    NumberSequence[]
+  gdprRequests GdprRequest[]
+}
+
+model NumberSequence {
+  id         String @id @default(cuid())
+  shopId     String
+  kind       String
+  nextNumber Int
+  shop       Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, kind])
+}
+
+model Invoice {
+  id               String   @id @default(cuid())
+  shopId           String
+  number           String
+  sequence         Int
+  shopifyOrderId   String
+  shopifyOrderName String
+  customerName     String
+  customerEmail    String
+  currency         String
+  totalCents       Int
+  taxCents         Int
+  issuedAt         DateTime
+  snapshotJson     String
+  snapshotHash     String
+  createdAt        DateTime @default(now())
+
+  shop        Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  creditNotes CreditNote[]
+
+  @@unique([shopId, number])
+  @@unique([shopId, shopifyOrderId])
+  @@index([shopId, shopifyOrderName])
+  @@index([shopId, customerEmail])
+  @@index([shopId, customerName])
+}
+
+model CreditNote {
+  id                    String   @id @default(cuid())
+  shopId                String
+  invoiceId             String
+  number                String
+  sequence              Int
+  originalInvoiceNumber String
+  shopifyOrderId        String
+  shopifyOrderName      String
+  shopifyRefundId       String?
+  reason                String
+  customerName          String
+  customerEmail         String
+  currency              String
+  totalCents            Int
+  taxCents              Int
+  issuedAt              DateTime
+  snapshotJson          String
+  snapshotHash          String
+  createdAt             DateTime @default(now())
+
+  shop    Shop    @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([shopId, number])
+  @@unique([shopId, shopifyRefundId])
+  @@index([shopId, shopifyOrderName])
+  @@index([shopId, originalInvoiceNumber])
+  @@index([shopId, customerEmail])
+}
+
+model ProcessedWebhook {
+  id          String   @id
+  shop        String
+  topic       String
+  processedAt DateTime @default(now())
+}
+
+model GdprRequest {
+  id          String   @id @default(cuid())
+  shopId      String
+  topic       String
+  payloadJson String
+  createdAt   DateTime @default(now())
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+}
