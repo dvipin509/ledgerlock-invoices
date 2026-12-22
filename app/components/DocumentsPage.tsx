@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { downloadAuthenticatedFile } from "../lib/download.client";
+import { polarisFlag } from "../lib/polaris";
 import { formatMoney } from "../services/money";
 import type { DocumentListItem } from "../services/types";
 
@@ -126,8 +127,8 @@ export function DocumentsPage({ documents, basePath, demo }: Props) {
         <s-box padding="base">
           <s-stack direction="inline" gap="base">
             <s-button
-              disabled={!hasDocuments || downloading !== null}
-              loading={downloading === "csv"}
+              disabled={polarisFlag(!hasDocuments || downloading !== null)}
+              loading={polarisFlag(downloading === "csv")}
               onClick={() => {
                 void startDownload("csv");
               }}
@@ -135,8 +136,8 @@ export function DocumentsPage({ documents, basePath, demo }: Props) {
               Export CSV
             </s-button>
             <s-button
-              disabled={!hasDocuments || downloading !== null}
-              loading={downloading === "pdf"}
+              disabled={polarisFlag(!hasDocuments || downloading !== null)}
+              loading={polarisFlag(downloading === "pdf")}
               onClick={() => {
                 void startDownload("pdf");
               }}
