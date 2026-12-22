@@ -21,9 +21,10 @@ Issued invoices stay exactly as issued. A cancellation or refund creates a separ
 ```bash
 npm install
 npx prisma generate
-npx prisma migrate deploy
 npm run demo
 ```
+
+Local demo and tests use PostgreSQL. If `DATABASE_URL` is unset or still points at SQLite, the app uses `postgresql://ledgerlock@127.0.0.1:5432/ledgerlock`.
 
 Open [http://localhost:3000/demo](http://localhost:3000/demo).
 
@@ -44,7 +45,7 @@ From the demo you can search, open a locked invoice, download PDFs, export CSV, 
    ```bash
    npm install
    npx prisma generate
-   npx prisma migrate deploy
+   node scripts/migrate.mjs
    ```
 
 3. Link this codebase to a public app in the Dev Dashboard:
@@ -69,9 +70,31 @@ From the demo you can search, open a locked invoice, download PDFs, export CSV, 
 
 ### Environment
 
-Copy `.env.example` to `.env` for local demo values. `shopify app dev` injects Partner credentials during embedded development.
+Copy `.env.example` to `.env` for local values. `shopify app dev` injects Partner credentials during embedded development.
 
-SQLite is the local default (`DATABASE_URL=file:dev.sqlite`). For production, switch `prisma/schema.prisma` to PostgreSQL and point `DATABASE_URL` at the hosted database.
+The app boots when `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET` are empty, so `/demo` and `/health` work immediately. Once those variables are set, the app uses `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, and `SCOPES`. If `SHOPIFY_APP_URL` is unset, the request origin is used. `SCOPES` defaults to `read_orders,read_customers`.
+
+PostgreSQL is required. Point `DATABASE_URL` at Postgres. The published host provides that URL automatically.
+
+## Hosted Shopify testing
+
+After the app is published on a public HTTPS URL:
+
+1. In the Shopify Dev Dashboard, set **App URL** to that HTTPS origin.
+2. Set **Allowed redirection URL(s)** to:
+   - `{APP_URL}/auth/callback`
+   - `{APP_URL}/auth/shopify/callback`
+   - `{APP_URL}/api/auth/callback`
+3. Set scopes to `read_orders,read_customers`.
+4. Point webhooks at:
+   - `{APP_URL}/webhooks/orders/paid`
+   - `{APP_URL}/webhooks/orders/cancelled`
+   - `{APP_URL}/webhooks/refunds/create`
+   - `{APP_URL}/webhooks/app/uninstalled`
+   - `{APP_URL}/webhooks/customers/data_request`
+   - `{APP_URL}/webhooks/customers/redact`
+   - `{APP_URL}/webhooks/shop/redact`
+5. Add `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET` from the Dev Dashboard, and set `SHOPIFY_APP_URL` to the published origin.
 
 ## Tests
 
@@ -91,7 +114,7 @@ The suite covers sequential numbering, immutability after cancel/refund, credit 
 - `app/services/numbering.server.ts` — atomic per-shop sequences
 - `app/services/pdf.server.ts` — A4/Letter PDFKit documents
 - `app/services/billing.server.ts` — trial / active / expired / cancelled entitlements
-- `prisma/schema.prisma` — Postgres-ready models plus SQLite immutability triggers
+- `prisma/schema.prisma` — PostgreSQL models plus immutability triggers
 
 Invoice snapshots are never updated when an order is edited, refunded, or cancelled. Database triggers abort snapshot rewrites.
 
@@ -117,4 +140,5 @@ Complete these before submitting or charging merchants:
 | `npm run demo` | Local sandbox UI on port 3000 |
 | `npm run dev` | Embedded development with Shopify CLI |
 | `npm test` | Unit and integration tests |
-| `npm run build` | Production build |
+| `npm run build` | Production build and database migration |
+| `npm start` | Migrate, then serve the production build |

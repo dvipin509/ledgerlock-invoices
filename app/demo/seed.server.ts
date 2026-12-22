@@ -62,7 +62,6 @@ export async function seedDemoShop(db: PrismaClient): Promise<void> {
 }
 
 export function isDemoMode(request?: Request): boolean {
-  if (process.env.LEDGERLOCK_DEMO === "true") return true;
   if (!request) return false;
   const url = new URL(request.url);
   return url.pathname === "/demo" || url.pathname.startsWith("/demo/");

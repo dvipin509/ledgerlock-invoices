@@ -8,17 +8,26 @@ import { addDocumentResponseHeaders } from "./shopify.server";
 
 export const streamTimeout = 5000;
 
+const SHOPIFY_FRAME_ANCESTORS =
+  "frame-ancestors https://*.myshopify.com https://admin.shopify.com";
+
+function applyShopifyEmbedHeaders(request: Request, headers: Headers) {
+  try {
+    addDocumentResponseHeaders(request, headers);
+  } catch {
+    // Demo, health, and pre-credential requests are not always embedded.
+  }
+  headers.delete("X-Frame-Options");
+  headers.set("Content-Security-Policy", SHOPIFY_FRAME_ANCESTORS);
+}
+
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
   reactRouterContext: EntryContext
 ) {
-  try {
-    addDocumentResponseHeaders(request, responseHeaders);
-  } catch {
-    // Demo sandbox requests are not embedded in Shopify Admin.
-  }
+  applyShopifyEmbedHeaders(request, responseHeaders);
   const userAgent = request.headers.get("user-agent");
   const callbackName = isbot(userAgent ?? '')
     ? "onAllReady"

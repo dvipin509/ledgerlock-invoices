@@ -1,7 +1,9 @@
 import type { PrismaClient } from "@prisma/client";
+import { redirect } from "react-router";
 import db from "../db.server";
 import { DEMO_SHOP, seedDemoShop, isDemoMode } from "../demo/seed.server";
 import { ensureShop } from "../services/shop.server";
+import { shopifyConfigured } from "../services/env.server";
 import { authenticate } from "../shopify.server";
 
 export type AppContext = {
@@ -17,9 +19,13 @@ export type AppContext = {
 };
 
 export async function getAppContext(request: Request): Promise<AppContext> {
-  if (isDemoMode(request) || process.env.LEDGERLOCK_DEMO === "true") {
+  if (isDemoMode(request)) {
     await seedDemoShop(db);
     return { db, shopDomain: DEMO_SHOP, demo: true, admin: null };
+  }
+
+  if (!shopifyConfigured()) {
+    throw redirect("/setup");
   }
 
   const { session, admin } = await authenticate.admin(request);

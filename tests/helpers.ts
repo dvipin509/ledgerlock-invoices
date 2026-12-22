@@ -6,7 +6,13 @@ export const TEST_SHOP = "ledgerlock-test.myshopify.com";
 
 export function createTestDb() {
   return new PrismaClient({
-    datasources: { db: { url: "file:./test.sqlite" } },
+    datasources: {
+      db: {
+        url:
+          process.env.DATABASE_URL ||
+          "postgresql://ledgerlock@127.0.0.1:5432/ledgerlock_test",
+      },
+    },
   });
 }
 

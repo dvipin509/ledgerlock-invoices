@@ -1,8 +1,7 @@
 import { PrismaClient } from "@prisma/client";
+import { resolveDatabaseUrl } from "./services/env.server";
 
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = "file:dev.sqlite";
-}
+process.env.DATABASE_URL = resolveDatabaseUrl();
 
 declare global {
   // eslint-disable-next-line no-var

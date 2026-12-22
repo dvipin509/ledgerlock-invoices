@@ -1,11 +1,16 @@
 import type { HeadersFunction, LoaderFunctionArgs } from "react-router";
-import { Outlet, useLoaderData, useRouteError } from "react-router";
+import { Outlet, redirect, useLoaderData, useRouteError } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 
+import { shopifyConfigured } from "../services/env.server";
 import { authenticate } from "../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
+  if (!shopifyConfigured()) {
+    throw redirect("/setup");
+  }
+
   await authenticate.admin(request);
 
   // eslint-disable-next-line no-undef

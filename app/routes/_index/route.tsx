@@ -9,7 +9,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  if (process.env.LEDGERLOCK_DEMO === "true") {
+  if (
+    process.env.LEDGERLOCK_DEMO === "true" &&
+    process.env.NODE_ENV !== "production"
+  ) {
     throw redirect("/demo");
   }
 

@@ -2,17 +2,17 @@
   "name": "ledgerlock-invoices",
   "private": true,
   "scripts": {
-    "build": "react-router build",
+    "build": "prisma generate && react-router build && node scripts/migrate.mjs",
     "dev": "shopify app dev",
-    "demo": "LEDGERLOCK_DEMO=true SHOPIFY_API_KEY=${SHOPIFY_API_KEY:-demo} SHOPIFY_API_SECRET=${SHOPIFY_API_SECRET:-demo-secret} SHOPIFY_APP_URL=${SHOPIFY_APP_URL:-http://localhost:3000} SCOPES=read_orders,read_customers prisma migrate deploy && LEDGERLOCK_DEMO=true SHOPIFY_API_KEY=${SHOPIFY_API_KEY:-demo} SHOPIFY_API_SECRET=${SHOPIFY_API_SECRET:-demo-secret} SHOPIFY_APP_URL=${SHOPIFY_APP_URL:-http://localhost:3000} SCOPES=read_orders,read_customers react-router dev --port 3000",
+    "demo": "LEDGERLOCK_DEMO=true SCOPES=${SCOPES:-read_orders,read_customers} node scripts/with-database.mjs prisma migrate deploy && LEDGERLOCK_DEMO=true SCOPES=${SCOPES:-read_orders,read_customers} node scripts/with-database.mjs react-router dev --port 3000",
     "config:link": "shopify app config link",
     "generate": "shopify app generate",
     "deploy": "shopify app deploy",
     "config:use": "shopify app config use",
     "env": "shopify app env",
-    "start": "react-router-serve ./build/server/index.js",
+    "start": "node scripts/migrate.mjs && react-router-serve ./build/server/index.js",
     "docker-start": "npm run setup && npm run start",
-    "setup": "prisma generate && prisma migrate deploy",
+    "setup": "prisma generate && node scripts/migrate.mjs",
     "lint": "eslint --ignore-path .gitignore --cache --cache-location ./node_modules/.cache/eslint .",
     "shopify": "shopify",
     "prisma": "prisma",
@@ -20,7 +20,7 @@
     "vite": "vite",
     "typecheck": "react-router typegen && tsc --noEmit",
     "test": "vitest run",
-    "pretest": "prisma generate && DATABASE_URL=file:./test.sqlite prisma migrate deploy"
+    "pretest": "prisma generate && node scripts/with-database.mjs --test prisma migrate deploy"
   },
   "type": "module",
   "engines": {

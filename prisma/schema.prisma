@@ -1,13 +1,13 @@
 // Prisma schema for LedgerLock Invoices.
-// SQLite is used for local development. Types are Postgres-ready:
-// switch `provider` to "postgresql" and point DATABASE_URL at Postgres.
+// PostgreSQL is used locally and on the published host so issued invoices
+// survive process restarts.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
