@@ -1,7 +1,9 @@
+import { useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { Form, Link, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { InvoicePreview } from "../components/InvoicePreview";
+import { downloadAuthenticatedFile } from "../lib/download.client";
 import { issueManualCreditNote } from "../services/credit-notes.server";
 import { getAppContext } from "../lib/context.server";
 import { loadDocument } from "../lib/documents.server";
@@ -29,11 +31,43 @@ export const action = async ({ request, params }: ActionFunctionArgs) => {
 export default function DocumentDetail() {
   const { loaded } = useLoaderData<typeof loader>();
   const base = "/app";
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  async function downloadPdf() {
+    if (downloading) return;
+    setDownloadError(null);
+    setDownloading(true);
+    try {
+      await downloadAuthenticatedFile(
+        `${base}/documents/${loaded.kind}/${loaded.document.id}/pdf`,
+        `${loaded.document.number}.pdf`,
+      );
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error
+          ? error.message
+          : "The PDF download failed. Try again.",
+      );
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <s-page heading={loaded.document.number}>
+      {downloadError ? (
+        <s-banner heading="Download failed" tone="critical">
+          {downloadError}
+        </s-banner>
+      ) : null}
       <s-button
         variant="primary"
-        href={`${base}/documents/${loaded.kind}/${loaded.document.id}/pdf`}
+        loading={downloading}
+        disabled={downloading}
+        onClick={() => {
+          void downloadPdf();
+        }}
       >
         Download PDF
       </s-button>

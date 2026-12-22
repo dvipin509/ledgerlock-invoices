@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { downloadAuthenticatedFile } from "../lib/download.client";
 import { formatMoney } from "../services/money";
 import type { DocumentListItem } from "../services/types";
 
@@ -8,6 +9,8 @@ type Props = {
   basePath: string;
   demo: boolean;
 };
+
+type DownloadKind = "csv" | "pdf";
 
 function fieldValue(event: Event): string {
   const target = event.currentTarget as { value?: string } | null;
@@ -19,12 +22,44 @@ export function DocumentsPage({ documents, basePath, demo }: Props) {
   const [params] = useSearchParams();
   const [filter, setFilter] = useState(params.get("filter") || "all");
   const [q, setQ] = useState(params.get("q") || "");
+  const [downloading, setDownloading] = useState<DownloadKind | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const hasDocuments = documents.length > 0;
 
   function runSearch(nextQuery = q, nextFilter = filter) {
     const search = new URLSearchParams();
     if (nextQuery.trim()) search.set("q", nextQuery.trim());
     if (nextFilter && nextFilter !== "all") search.set("filter", nextFilter);
     navigate(`${basePath}?${search.toString()}`);
+  }
+
+  async function startDownload(kind: DownloadKind) {
+    if (!hasDocuments || downloading) return;
+    setDownloadError(null);
+    setDownloading(kind);
+    const search = params.toString();
+    const suffix = search ? `?${search}` : "";
+    try {
+      if (kind === "csv") {
+        await downloadAuthenticatedFile(
+          `${basePath}/export/csv${suffix}`,
+          "ledgerlock-xero.csv",
+        );
+      } else {
+        await downloadAuthenticatedFile(
+          `${basePath}/export/pdf${suffix}`,
+          "ledgerlock-documents.zip",
+        );
+      }
+    } catch (error) {
+      setDownloadError(
+        error instanceof Error
+          ? error.message
+          : "The download failed. Try again.",
+      );
+    } finally {
+      setDownloading(null);
+    }
   }
 
   return (
@@ -81,12 +116,41 @@ export function DocumentsPage({ documents, basePath, demo }: Props) {
       </s-section>
 
       <s-section heading="Issued documents" padding="none">
-        <s-stack direction="inline" gap="base">
-          <s-button href={`${basePath}/export/csv?${params.toString()}`}>
-            Export CSV
-          </s-button>
-          <s-button href={`${basePath}/export/pdf`}>Bulk PDF export</s-button>
-        </s-stack>
+        {downloadError ? (
+          <s-box padding="base">
+            <s-banner heading="Download failed" tone="critical">
+              {downloadError}
+            </s-banner>
+          </s-box>
+        ) : null}
+        <s-box padding="base">
+          <s-stack direction="inline" gap="base">
+            <s-button
+              disabled={!hasDocuments || downloading !== null}
+              loading={downloading === "csv"}
+              onClick={() => {
+                void startDownload("csv");
+              }}
+            >
+              Export CSV
+            </s-button>
+            <s-button
+              disabled={!hasDocuments || downloading !== null}
+              loading={downloading === "pdf"}
+              onClick={() => {
+                void startDownload("pdf");
+              }}
+            >
+              Bulk PDF export
+            </s-button>
+          </s-stack>
+          {!hasDocuments ? (
+            <s-paragraph>
+              No documents match this search, so CSV and PDF export are
+              unavailable.
+            </s-paragraph>
+          ) : null}
+        </s-box>
         {documents.length === 0 ? (
           <s-box padding="base">
             <s-paragraph>

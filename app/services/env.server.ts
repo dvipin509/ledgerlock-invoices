@@ -16,6 +16,10 @@ export function credentialsUnavailableResponse(): Response {
   return new Response("Shopify credentials are not configured", { status: 503 });
 }
 
+export function shopifyAppHandle(): string {
+  return process.env.SHOPIFY_APP_HANDLE?.trim() || "ledgerlock-invoices";
+}
+
 export function shopifyScopes(): string[] {
   const raw = process.env.SCOPES?.trim();
   if (!raw) return [...DEFAULT_SCOPES];

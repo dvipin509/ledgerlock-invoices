@@ -31,7 +31,19 @@ describe("billing entitlements", () => {
     expect(PLAN.trialDays).toBe(14);
   });
 
-  it("lets the merchant choose the flat plan and cancel without hidden upgrades", async () => {
+  it("keeps stored plan changes off the merchant billing page", async () => {
+    const billingRoute = await import("../app/routes/app.billing");
+    expect("action" in billingRoute).toBe(false);
+  });
+
+  it("builds the Shopify hosted pricing page URL for a shop", async () => {
+    const { pricingPagePath } = await import("../app/services/billing.server");
+    expect(pricingPagePath(TEST_SHOP, "ledgerlock-invoices")).toBe(
+      "https://admin.shopify.com/store/ledgerlock-test/charges/ledgerlock-invoices/pricing_plans",
+    );
+  });
+
+  it("records an internal plan status change without auto-upgrading", async () => {
     const shop = await db.shop.findUniqueOrThrow({ where: { domain: TEST_SHOP } });
     const active = await applyMerchantPlanChoice(db, shop.id, "flat");
     expect(active.planStatus).toBe("active");

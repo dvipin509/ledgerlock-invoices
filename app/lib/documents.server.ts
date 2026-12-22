@@ -42,6 +42,24 @@ export async function loadDocument(
     : null;
 }
 
+function downloadHeaders(contentType: string, filename: string): HeadersInit {
+  return {
+    "Content-Type": contentType,
+    "Content-Disposition": `attachment; filename="${filename}"`,
+    "Cache-Control": "no-store",
+  };
+}
+
+function emptyExportResponse(message: string): Response {
+  return new Response(message, {
+    status: 404,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 export async function pdfResponse(
   ctx: AppContext,
   kind: string,
@@ -50,22 +68,28 @@ export async function pdfResponse(
   assertRateLimit(ctx.shopId, "pdf", PDF_RATE_LIMIT_PER_MINUTE);
   const loaded = await loadDocument(ctx, kind, id);
   if (!loaded) {
-    return new Response("Not found", { status: 404 });
+    return new Response("Not found", {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
   }
   const buffer =
     loaded.kind === "credit_note"
       ? await renderCreditNotePdf(loaded.snapshot)
       : await renderInvoicePdf(loaded.snapshot);
   return new Response(new Uint8Array(buffer), {
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${loaded.document.number}.pdf"`,
-    },
+    headers: downloadHeaders(
+      "application/pdf",
+      `${loaded.document.number}.pdf`,
+    ),
   });
 }
 
 export async function csvResponse(ctx: AppContext, request: Request) {
   const { documents } = await loadDocumentList(ctx, request);
+  if (documents.length === 0) {
+    return emptyExportResponse("No documents match this export.");
+  }
   const shop = await ctx.db.shop.findUniqueOrThrow({
     where: { domain: ctx.shopDomain },
   });
@@ -85,20 +109,23 @@ export async function csvResponse(ctx: AppContext, request: Request) {
   ).map(parseCreditNote);
   const csv = documentsToXeroCsv(invoices, notes);
   return new Response(csv, {
-    headers: {
-      "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="ledgerlock-xero.csv"',
-    },
+    headers: downloadHeaders("text/csv; charset=utf-8", "ledgerlock-xero.csv"),
   });
 }
 
 export async function bulkPdfResponse(ctx: AppContext, request: Request) {
   assertRateLimit(ctx.shopId, "pdf", PDF_RATE_LIMIT_PER_MINUTE);
   const { documents } = await loadDocumentList(ctx, request);
+  if (documents.length === 0) {
+    return emptyExportResponse("No documents match this export.");
+  }
   if (documents.length > BULK_PDF_DOCUMENT_LIMIT) {
     return new Response(
       `Bulk PDF export is limited to ${BULK_PDF_DOCUMENT_LIMIT} documents per request.`,
-      { status: 413 },
+      {
+        status: 413,
+        headers: { "Cache-Control": "no-store" },
+      },
     );
   }
   const zip = new JSZip();
@@ -113,9 +140,6 @@ export async function bulkPdfResponse(ctx: AppContext, request: Request) {
   }
   const content = await zip.generateAsync({ type: "nodebuffer" });
   return new Response(new Uint8Array(content), {
-    headers: {
-      "Content-Type": "application/zip",
-      "Content-Disposition": 'attachment; filename="ledgerlock-documents.zip"',
-    },
+    headers: downloadHeaders("application/zip", "ledgerlock-documents.zip"),
   });
 }
