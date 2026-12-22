@@ -1,6 +1,6 @@
 export const PLAN = {
   handle: "ledgerlock-flat-9",
-  name: "LedgerLock Flat",
+  name: "Standard",
   priceUsdMonthly: 9 as const,
   trialDays: 14 as const,
   unlimitedOrders: true as const,

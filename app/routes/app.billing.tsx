@@ -23,11 +23,11 @@ export default function Billing() {
   const { entitlement, plan, pricingUrl } = useLoaderData<typeof loader>();
   return (
     <s-page heading="Plan">
-      <s-section heading="LedgerLock Flat">
+      <s-section heading={plan.name}>
         <s-paragraph>
-          US${plan.priceUsdMonthly}/month, unlimited orders, {plan.trialDays}-day
+          US${plan.priceUsdMonthly}/month, unlimited orders, {plan.trialDays} day
           free trial. Credit notes are included. You choose the plan. LedgerLock
-          never auto-upgrades.
+          never upgrades the plan automatically.
         </s-paragraph>
         <s-badge tone={entitlement.canIssueDocuments ? "success" : "warning"}>
           {entitlement.planStatus}

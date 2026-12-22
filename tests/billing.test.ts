@@ -29,6 +29,8 @@ describe("billing entitlements", () => {
     expect(entitlement.priceUsdMonthly).toBe(9);
     expect(PLAN.unlimitedOrders).toBe(true);
     expect(PLAN.trialDays).toBe(14);
+    expect(PLAN.name).toBe("Standard");
+    expect(PLAN.priceUsdMonthly).toBe(9);
   });
 
   it("keeps stored plan changes off the merchant billing page", async () => {

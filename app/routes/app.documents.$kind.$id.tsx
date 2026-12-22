@@ -4,6 +4,7 @@ import { Form, Link, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { InvoicePreview } from "../components/InvoicePreview";
 import { downloadAuthenticatedFile } from "../lib/download.client";
+import { polarisFlag } from "../lib/polaris";
 import { issueManualCreditNote } from "../services/credit-notes.server";
 import { getAppContext } from "../lib/context.server";
 import { loadDocument } from "../lib/documents.server";
@@ -63,8 +64,8 @@ export default function DocumentDetail() {
       ) : null}
       <s-button
         variant="primary"
-        loading={downloading}
-        disabled={downloading}
+        loading={polarisFlag(downloading)}
+        disabled={polarisFlag(downloading)}
         onClick={() => {
           void downloadPdf();
         }}

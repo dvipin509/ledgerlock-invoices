@@ -4,6 +4,7 @@ import { Form, useLoaderData } from "react-router";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { InvoicePreview } from "../components/InvoicePreview";
 import { getAppContext } from "../lib/context.server";
+import { polarisFlag } from "../lib/polaris";
 import { brandingFromShop } from "../services/branding";
 import { updateShopSettings } from "../services/shop.server";
 import type { InvoiceSnapshot } from "../services/types";
@@ -150,13 +151,13 @@ export default function Settings() {
                 label="Invoice prefix"
                 name="invoicePrefix"
                 value={shop.invoicePrefix}
-                disabled={invoiceCount > 0}
+                disabled={polarisFlag(invoiceCount > 0)}
               ></s-text-field>
               <s-text-field
                 label="Credit note prefix"
                 name="creditNotePrefix"
                 value={shop.creditNotePrefix}
-                disabled={creditCount > 0}
+                disabled={polarisFlag(creditCount > 0)}
               ></s-text-field>
             </s-grid>
             <s-grid gridTemplateColumns="1fr 1fr" gap="base">
@@ -164,13 +165,13 @@ export default function Settings() {
                 label="Starting invoice number"
                 name="invoiceNextNumber"
                 value={String(shop.invoiceNextNumber)}
-                disabled={invoiceCount > 0}
+                disabled={polarisFlag(invoiceCount > 0)}
               ></s-number-field>
               <s-number-field
                 label="Starting credit note number"
                 name="creditNoteNextNumber"
                 value={String(shop.creditNoteNextNumber)}
-                disabled={creditCount > 0}
+                disabled={polarisFlag(creditCount > 0)}
               ></s-number-field>
             </s-grid>
             <s-button type="submit" variant="primary">
