@@ -16,26 +16,17 @@ Issued invoices stay exactly as issued. A cancellation or refund creates a separ
 - Plan entitlements for Shopify App Pricing: US$9/month, unlimited orders, 14-day trial, merchant-chosen plan, no auto-upgrade
 - Local demo sandbox with synthetic AU / UK / EU orders
 
-## Local demo (no Partner store required)
+## Local checks
 
 ```bash
 npm install
 npx prisma generate
-npm run demo
+npm test
 ```
 
-Local demo and tests use PostgreSQL. If `DATABASE_URL` is unset or still points at SQLite, the app uses `postgresql://ledgerlock@127.0.0.1:5432/ledgerlock`.
+Local development and tests use PostgreSQL. If `DATABASE_URL` is unset or still points at SQLite, the app uses `postgresql://ledgerlock@127.0.0.1:5432/ledgerlock`.
 
-Open [http://localhost:3000/demo](http://localhost:3000/demo).
-
-The sandbox seeds:
-
-- AU GST tax-inclusive order `#1001`
-- UK VAT tax-exclusive order `#1002`
-- EU/DE VAT order `#1003` with a partial refund credit note
-- AU order `#1004` cancelled with a linked credit note
-
-From the demo you can search, open a locked invoice, download PDFs, export CSV, edit the template preview, and inspect plan states.
+The published app has no open demo pages. Invoice, settings, billing, PDF, and CSV routes require a Shopify Admin session.
 
 ## Shopify Partner dev store setup
 
@@ -72,7 +63,7 @@ From the demo you can search, open a locked invoice, download PDFs, export CSV, 
 
 Copy `.env.example` to `.env` for local values. `shopify app dev` injects Partner credentials during embedded development.
 
-The app boots when `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET` are empty, so `/demo` and `/health` work immediately. Once those variables are set, the app uses `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, and `SCOPES`. If `SHOPIFY_APP_URL` is unset, the request origin is used. `SCOPES` defaults to `read_orders,read_customers`.
+The app uses `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, and `SCOPES` from the environment. If either Shopify credential is unset, OAuth and webhook verification return `503`. If `SHOPIFY_APP_URL` is unset, the request origin is used. `SCOPES` defaults to `read_orders,read_customers`. `/health` returns only `{ "ok": true }`.
 
 PostgreSQL is required. Point `DATABASE_URL` at Postgres. The published host provides that URL automatically.
 

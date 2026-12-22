@@ -5,6 +5,11 @@ import { getInvoice, parseInvoice } from "../services/invoices.server";
 import { renderCreditNotePdf, renderInvoicePdf } from "../services/pdf.server";
 import { searchDocuments, type DocumentFilter } from "../services/search.server";
 import type { AppContext } from "./context.server";
+import {
+  assertRateLimit,
+  BULK_PDF_DOCUMENT_LIMIT,
+  PDF_RATE_LIMIT_PER_MINUTE,
+} from "../services/rate-limit.server";
 
 export async function loadDocumentList(ctx: AppContext, request: Request) {
   const url = new URL(request.url);
@@ -42,6 +47,7 @@ export async function pdfResponse(
   kind: string,
   id: string,
 ): Promise<Response> {
+  assertRateLimit(ctx.shopId, "pdf", PDF_RATE_LIMIT_PER_MINUTE);
   const loaded = await loadDocument(ctx, kind, id);
   if (!loaded) {
     return new Response("Not found", { status: 404 });
@@ -87,7 +93,14 @@ export async function csvResponse(ctx: AppContext, request: Request) {
 }
 
 export async function bulkPdfResponse(ctx: AppContext, request: Request) {
+  assertRateLimit(ctx.shopId, "pdf", PDF_RATE_LIMIT_PER_MINUTE);
   const { documents } = await loadDocumentList(ctx, request);
+  if (documents.length > BULK_PDF_DOCUMENT_LIMIT) {
+    return new Response(
+      `Bulk PDF export is limited to ${BULK_PDF_DOCUMENT_LIMIT} documents per request.`,
+      { status: 413 },
+    );
+  }
   const zip = new JSZip();
   for (const item of documents) {
     const loaded = await loadDocument(ctx, item.kind, item.id);

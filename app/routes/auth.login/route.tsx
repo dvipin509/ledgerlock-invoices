@@ -1,11 +1,18 @@
 import type { LoaderFunctionArgs } from "react-router";
 import { redirect } from "react-router";
+import {
+  credentialsUnavailableResponse,
+  shopifyConfigured,
+} from "../../services/env.server";
 import { login } from "../../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
   if (!url.searchParams.get("shop")) {
     throw redirect("/");
+  }
+  if (!shopifyConfigured()) {
+    throw credentialsUnavailableResponse();
   }
   await login(request);
   throw redirect("/");

@@ -2,7 +2,11 @@ import type { ActionFunctionArgs } from "react-router";
 import db from "../db.server";
 import { verifyShopifyHmac, webhookUnauthorizedResponse } from "../services/hmac.server";
 import { claimWebhookId } from "../services/webhooks.server";
-import { shopifyConfigured } from "../services/env.server";
+import {
+  credentialsUnavailableResponse,
+  shopifyApiSecret,
+  shopifyConfigured,
+} from "../services/env.server";
 import { authenticate } from "../shopify.server";
 
 type WebhookHandler = (args: {
@@ -21,11 +25,15 @@ export async function handleShopifyWebhook(
   { request }: ActionFunctionArgs,
   handler: WebhookHandler,
 ): Promise<Response> {
+  if (!shopifyConfigured()) {
+    return credentialsUnavailableResponse();
+  }
+
   const rawBody = await request.clone().text();
   const hmac = request.headers.get("X-Shopify-Hmac-Sha256");
-  const secret = process.env.SHOPIFY_API_SECRET?.trim() || "";
+  const secret = shopifyApiSecret();
 
-  if (!shopifyConfigured() || !verifyShopifyHmac(rawBody, hmac, secret)) {
+  if (!verifyShopifyHmac(rawBody, hmac, secret)) {
     return webhookUnauthorizedResponse();
   }
 

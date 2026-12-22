@@ -1,6 +1,10 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { redirect, useLoaderData } from "react-router";
-import styles from "./styles.module.css";
+import { redirect } from "react-router";
+import {
+  credentialsUnavailableResponse,
+  shopifyConfigured,
+} from "../../services/env.server";
+import { authenticate } from "../../shopify.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -9,33 +13,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  if (
-    process.env.LEDGERLOCK_DEMO === "true" &&
-    process.env.NODE_ENV !== "production"
-  ) {
-    throw redirect("/demo");
+  if (!shopifyConfigured()) {
+    throw credentialsUnavailableResponse();
   }
 
-  return { demoAvailable: true };
+  await authenticate.admin(request);
+  throw redirect("/app");
 };
 
 export default function Index() {
-  useLoaderData<typeof loader>();
-  return (
-    <div className={styles.index}>
-      <div className={styles.content}>
-        <h1 className={styles.heading}>LedgerLock Invoices</h1>
-        <p className={styles.text}>
-          Immutable GST/VAT tax invoices and automatic credit notes for Shopify.
-        </p>
-        <p>
-          Install LedgerLock from the Shopify App Store or open it from Shopify
-          Admin. This app never asks you to type a myshopify.com domain.
-        </p>
-        <p>
-          <a href="/demo">Open the local demo sandbox</a>
-        </p>
-      </div>
-    </div>
-  );
+  return null;
 }

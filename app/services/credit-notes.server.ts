@@ -1,5 +1,9 @@
 import type { CreditNote, PrismaClient } from "@prisma/client";
 import { snapshotHash } from "./hash";
+import {
+  assertRateLimit,
+  CREDIT_NOTE_RATE_LIMIT_PER_MINUTE,
+} from "./rate-limit.server";
 import { ImmutableDocumentError, rejectInvoiceMutation } from "./immutability.server";
 import { getInvoiceByOrder, parseInvoice } from "./invoices.server";
 import { withShopLock } from "./lock.server";
@@ -116,6 +120,8 @@ async function createCreditNote(
       });
       if (duplicate) return duplicate;
     }
+
+    assertRateLimit(shopId, "credit_note", CREDIT_NOTE_RATE_LIMIT_PER_MINUTE);
 
     const invoiceRow = await tx.invoice.findFirst({
       where: { id: invoiceId, shopId },

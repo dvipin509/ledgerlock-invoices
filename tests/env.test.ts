@@ -4,12 +4,14 @@ import {
   requestOrigin,
   resolveAppUrl,
   resolveDatabaseUrl,
+  shopifyApiKey,
+  shopifyApiSecret,
   shopifyConfigured,
   shopifyScopes,
 } from "../app/services/env.server";
 
 describe("hosted boot configuration", () => {
-  it("boots with placeholder Shopify credentials and default scopes", () => {
+  it("fails closed when Shopify credentials are unset", () => {
     const previousKey = process.env.SHOPIFY_API_KEY;
     const previousSecret = process.env.SHOPIFY_API_SECRET;
     const previousScopes = process.env.SCOPES;
@@ -18,6 +20,8 @@ describe("hosted boot configuration", () => {
     delete process.env.SCOPES;
 
     expect(shopifyConfigured()).toBe(false);
+    expect(shopifyApiKey()).toBe("");
+    expect(shopifyApiSecret()).toBe("");
     expect(shopifyScopes()).toEqual(["read_orders", "read_customers"]);
 
     process.env.SHOPIFY_API_KEY = previousKey;

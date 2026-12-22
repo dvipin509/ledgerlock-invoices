@@ -1,19 +1,19 @@
-const PLACEHOLDER_API_KEY = "ledgerlock-unconfigured";
-const PLACEHOLDER_API_SECRET = "ledgerlock-unconfigured-secret";
 const DEFAULT_SCOPES = ["read_orders", "read_customers"];
 
 export function shopifyApiKey(): string {
-  return process.env.SHOPIFY_API_KEY?.trim() || PLACEHOLDER_API_KEY;
+  return process.env.SHOPIFY_API_KEY?.trim() ?? "";
 }
 
 export function shopifyApiSecret(): string {
-  return process.env.SHOPIFY_API_SECRET?.trim() || PLACEHOLDER_API_SECRET;
+  return process.env.SHOPIFY_API_SECRET?.trim() ?? "";
 }
 
 export function shopifyConfigured(): boolean {
-  const key = process.env.SHOPIFY_API_KEY?.trim() ?? "";
-  const secret = process.env.SHOPIFY_API_SECRET?.trim() ?? "";
-  return key !== "" && secret !== "" && key !== PLACEHOLDER_API_KEY;
+  return shopifyApiKey() !== "" && shopifyApiSecret() !== "";
+}
+
+export function credentialsUnavailableResponse(): Response {
+  return new Response("Shopify credentials are not configured", { status: 503 });
 }
 
 export function shopifyScopes(): string[] {

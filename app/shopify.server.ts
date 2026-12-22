@@ -8,9 +8,11 @@ import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prism
 import prisma from "./db.server";
 import {
   bootAppUrl,
+  credentialsUnavailableResponse,
   resolveAppUrl,
   shopifyApiKey,
   shopifyApiSecret,
+  shopifyConfigured,
   shopifyScopes,
 } from "./services/env.server";
 
@@ -19,9 +21,14 @@ type ShopifyInstance = ReturnType<typeof shopifyApp>;
 const instances = new Map<string, ShopifyInstance>();
 
 function createShopify(appUrl: string): ShopifyInstance {
+  const apiKey = shopifyApiKey();
+  const apiSecretKey = shopifyApiSecret();
+  if (!apiKey || !apiSecretKey) {
+    throw credentialsUnavailableResponse();
+  }
   return shopifyApp({
-    apiKey: shopifyApiKey(),
-    apiSecretKey: shopifyApiSecret(),
+    apiKey,
+    apiSecretKey,
     apiVersion: ApiVersion.October26,
     scopes: shopifyScopes(),
     appUrl,
@@ -38,6 +45,9 @@ function createShopify(appUrl: string): ShopifyInstance {
 }
 
 function shopifyFor(request?: Request): ShopifyInstance {
+  if (!shopifyConfigured()) {
+    throw credentialsUnavailableResponse();
+  }
   const appUrl = resolveAppUrl(request);
   const existing = instances.get(appUrl);
   if (existing) return existing;
@@ -46,9 +56,7 @@ function shopifyFor(request?: Request): ShopifyInstance {
   return created;
 }
 
-const bootShopify = shopifyFor();
-
-const shopify = new Proxy(bootShopify, {
+const shopify = new Proxy({} as ShopifyInstance, {
   get(_target, property, receiver) {
     const current = shopifyFor();
     const value = Reflect.get(current, property, receiver);
@@ -61,6 +69,7 @@ export const apiVersion = ApiVersion.October26;
 
 export const addDocumentResponseHeaders: ShopifyInstance["addDocumentResponseHeaders"] =
   (request, headers) => {
+    if (!shopifyConfigured()) return;
     shopifyFor(request).addDocumentResponseHeaders(request, headers);
   };
 
@@ -69,7 +78,7 @@ function requestFromArgs(args: unknown[]): Request | undefined {
 }
 
 export const authenticate: ShopifyInstance["authenticate"] = new Proxy(
-  bootShopify.authenticate,
+  {} as ShopifyInstance["authenticate"],
   {
     get(_target, property) {
       const value = Reflect.get(shopifyFor().authenticate, property);
@@ -112,7 +121,7 @@ export const authenticate: ShopifyInstance["authenticate"] = new Proxy(
 );
 
 export const unauthenticated: ShopifyInstance["unauthenticated"] = new Proxy(
-  bootShopify.unauthenticated,
+  {} as ShopifyInstance["unauthenticated"],
   {
     get(_target, property) {
       const group = Reflect.get(shopifyFor().unauthenticated, property);
